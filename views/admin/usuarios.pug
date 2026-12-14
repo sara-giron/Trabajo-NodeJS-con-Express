@@ -1,3 +1,4 @@
+//- Listado de usuarios para el admin (GET /admin/usuarios en routes/admin.js). Usa el mixin avatar.
 extends ../layout
 include ../mixins
 
@@ -29,6 +30,7 @@ block content
           td
             //- No se muestra el botón para uno mismo
             if u.id !== yoId
+              //- SEGURIDAD: la baja es POST con CSRF (un enlace GET se podría disparar desde otra web).
               form.en-linea(method="post" action="/admin/usuarios/" + u.id + "/borrar")
                 input(type="hidden" name="_csrf" value=csrf)
                 button(type="submit") Dar de baja

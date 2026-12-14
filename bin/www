@@ -1,7 +1,10 @@
 #!/usr/bin/env node
+// bin/www - Punto de arranque (npm start / npm run dev, ver package.json).
+// Carga app.js y la pone a escuchar en el puerto PORT o, si no existe, en el 3000.
 const app = require('../app');
 
 const port = Number(process.env.PORT) || 3000;
+// Arranca el servidor HTTP.
 app.listen(port, () => {
   console.log(`Servidor en http://localhost:${port}`);
 });

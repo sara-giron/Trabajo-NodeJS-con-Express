@@ -1,5 +1,7 @@
 // Administración de usuarios (Parte 1 - Sara): alta y baja de usuarios
 // con sus datos personales y su foto. Solo para el administrador.
+// Se monta en app.js con el prefijo /admin. Usa db/conexion.js, bcryptjs, multer, middleware/seguridad.js y views/admin/*.pug.
+// Las fotos se guardan en public/uploads/ y se muestran con el mixin avatar (views/mixins.pug).
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
@@ -12,6 +14,7 @@ const { requiereLogin, requiereAdmin, idValido } = require('../middleware/seguri
 const router = express.Router();
 
 // Control de permisos: primero hay que tener sesión y después ser admin
+// SEGURIDAD: control de acceso. Todo este fichero exige sesión y rol admin.
 router.use(requiereLogin);
 router.use(requiereAdmin);
 
@@ -19,24 +22,29 @@ router.use(requiereAdmin);
 const CARPETA_FOTOS = path.join(__dirname, '../public/uploads');
 
 // Tipos de imagen permitidos y la extensión que les ponemos
+// SEGURIDAD: lista blanca de tipos de imagen. La extensión la decide el servidor.
 const TIPOS_PERMITIDOS = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
 };
 
+// Dónde y con qué nombre guarda multer las fotos.
 const almacen = multer.diskStorage({
   destination: CARPETA_FOTOS,
   // Nombre aleatorio: nunca usamos el nombre que manda el usuario
+  // SEGURIDAD: así nadie puede subir "shell.php" ni usar ../ para escribir fuera de la carpeta.
   filename: function (req, file, cb) {
     const nombre = crypto.randomBytes(16).toString('hex') + TIPOS_PERMITIDOS[file.mimetype];
     cb(null, nombre);
   },
 });
 
+// Middleware de multer para un solo fichero, el del campo "foto".
 const subirFoto = multer({
   storage: almacen,
   limits: { fileSize: 2 * 1024 * 1024 }, // máximo 2 MB
+  // SEGURIDAD: rechaza lo que no sea JPG, PNG o WEBP (y lo marca para avisar).
   fileFilter: function (req, file, cb) {
     if (TIPOS_PERMITIDOS[file.mimetype]) {
       cb(null, true);
@@ -48,6 +56,7 @@ const subirFoto = multer({
 }).single('foto');
 
 // Borra una foto de la carpeta (si no existe, no pasa nada)
+// SEGURIDAD: path.basename quita cualquier ruta (../) del nombre antes de borrar.
 function borrarFoto(nombreFichero) {
   if (!nombreFichero) {
     return;
@@ -66,6 +75,7 @@ router.get('/', (req, res) => {
 });
 
 // GET /admin/usuarios -> listado de usuarios con sus datos
+// SEGURIDAD: no se pide password_hash, solo los datos que se muestran.
 router.get('/usuarios', async (req, res, next) => {
   try {
     const usuarios = await db.all(
@@ -77,6 +87,7 @@ router.get('/usuarios', async (req, res, next) => {
     res.render('admin/usuarios', {
       title: 'Administración de usuarios',
       usuarios: usuarios,
+      // yoId sirve para no mostrar el botón de baja en la fila del propio admin.
       yoId: req.session.usuario.id,
     });
   } catch (err) {
@@ -90,7 +101,9 @@ router.get('/usuarios/nuevo', (req, res) => {
 });
 
 // POST /admin/usuarios -> alta de usuario (datos personales + foto)
+// Primero multer procesa el formulario multipart (texto + foto) y luego se ejecuta esta función.
 router.post('/usuarios', subirFoto, async (req, res, next) => {
+  // Se recogen y limpian los campos. La contraseña va aparte para no devolverla nunca a la vista.
   const datos = {
     usuario: String(req.body.usuario || '').trim(),
     nombre: String(req.body.nombre || '').trim(),
@@ -105,6 +118,7 @@ router.post('/usuarios', subirFoto, async (req, res, next) => {
   }
 
   // Validaciones (si algo falla, borramos la foto que se acaba de subir)
+  // SEGURIDAD: validación en el servidor (las restricciones del HTML se pueden saltar).
   let error = null;
   if (req.fotoNoValida) {
     error = 'La foto tiene que ser JPG, PNG o WEBP.';
@@ -143,11 +157,13 @@ router.post('/usuarios', subirFoto, async (req, res, next) => {
     }
 
     // La contraseña se guarda cifrada con bcrypt. El grupo se asigna en /grupos.
+    // SEGURIDAD: hash bcrypt con coste 10. La contraseña en claro no se guarda en ningún sitio.
     const hash = await bcrypt.hash(password, 10);
     let email = null;
     if (datos.email !== '') {
       email = datos.email;
     }
+    // SEGURIDAD: INSERT parametrizado (7 ?).
     await db.run(
       `INSERT INTO usuarios (usuario, password_hash, nombre, apellidos, email, foto, rol)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -161,7 +177,9 @@ router.post('/usuarios', subirFoto, async (req, res, next) => {
 });
 
 // POST /admin/usuarios/:id/borrar -> baja de usuario
+// SEGURIDAD: baja por POST con CSRF.
 router.post('/usuarios/:id/borrar', async (req, res, next) => {
+  // SEGURIDAD: se valida el id de la URL.
   const usuarioId = idValido(req.params.id);
   if (!usuarioId) {
     return res.status(404).render('error', { message: 'Usuario no encontrado', error: {} });
@@ -189,6 +207,7 @@ router.post('/usuarios/:id/borrar', async (req, res, next) => {
 });
 
 // Errores de multer (por ejemplo, foto de más de 2 MB)
+// Manejador de errores solo de este router. Si no es de multer, lo pasa al de app.js.
 router.use(function (err, req, res, next) {
   if (err instanceof multer.MulterError) {
     let mensaje = 'Error al subir la foto.';

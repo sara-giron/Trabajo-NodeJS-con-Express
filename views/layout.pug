@@ -1,3 +1,6 @@
+//- layout.pug - Plantilla base: las demás vistas hacen "extends layout" y rellenan "block content".
+//- Usa variables de res.locals (app.js): usuarioSesion, noLeidos y csrf. "title" llega en cada res.render.
+//- Estilos en public/stylesheets/style.css.
 doctype html
 html(lang="es")
   head
@@ -8,6 +11,7 @@ html(lang="es")
   body
     header.cabecera
       a.marca(href="/") Gestión de usuarios
+      //- El menú solo aparece con la sesión iniciada.
       if usuarioSesion
         nav
           a(href="/usuarios") Usuarios
@@ -15,11 +19,14 @@ html(lang="es")
           a(href="/mensajes") Mensajes
             if noLeidos > 0
               span.globo= noLeidos
+          //- SEGURIDAD: ocultar los enlaces no basta; /admin y /grupos comprueban el rol en el servidor (requiereAdmin).
           if usuarioSesion.rol === 'admin'
             a(href="/admin") Administración
             a(href="/grupos") Grupos
+          //- SEGURIDAD: logout por POST con token CSRF.
           form.en-linea(method="post" action="/logout")
             input(type="hidden" name="_csrf" value=csrf)
             button.enlace(type="submit") Salir (#{usuarioSesion.nombre})
     main.contenido
+      //- Aquí va el contenido de cada página.
       block content

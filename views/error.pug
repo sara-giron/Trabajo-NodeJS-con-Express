@@ -1,8 +1,10 @@
+//- error.pug - Página de error (404, 403, 500). La usan app.js y las rutas con res.render("error", { message, error }).
 extends layout
 
 block content
   section.tarjeta
     h1= message
+    //- SEGURIDAD: el stack solo llega en desarrollo (ver el manejador de errores de app.js).
     if error && error.stack
       pre= error.stack
     p

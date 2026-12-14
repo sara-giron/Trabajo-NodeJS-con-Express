@@ -1,5 +1,6 @@
 // Pruebas de la lógica de usuarios y mensajes (sin servidor ni dependencias npm).
 // Usa el SQLite integrado de Node (>= 22.5):  npm test
+// Se relaciona con: models/usuarios.js, models/mensajes.js y db/schema.sql (BD en memoria).
 const { test, before } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

@@ -1,4 +1,6 @@
 //- Avatar: foto de public/uploads si tiene, si no las iniciales
+//- La incluyen (include ../mixins) las vistas de admin, mensajes y usuarios. Uso: +avatar(usuario)
+//- SEGURIDAD: src y alt se escapan, y el nombre de la foto lo genera el servidor (routes/admin.js).
 mixin avatar(u)
   if u.foto
     img.avatar(src="/uploads/" + u.foto alt="Foto de " + u.nombre)

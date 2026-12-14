@@ -1,14 +1,18 @@
+//- login.pug - Formulario de inicio de sesión. Lo pinta routes/login.js (GET /login, y POST /login si hay error).
 extends layout
 
 block content
   section.tarjeta.estrecha
     h1 Iniciar sesión
+    //- Mensaje de error (= escapa el HTML).
     if error
       p.error= error
     form(method="post" action="/login")
+      //- SEGURIDAD: token CSRF oculto. Sin él, el POST se rechaza con 403.
       input(type="hidden" name="_csrf" value=csrf)
       label(for="usuario") Usuario
       input#usuario(type="text" name="usuario" required autofocus)
       label(for="password") Contraseña
+      //- type=password: no se ve al escribir y nunca se devuelve a la vista.
       input#password(type="password" name="password" required)
       button(type="submit") Entrar

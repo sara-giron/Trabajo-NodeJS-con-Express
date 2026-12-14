@@ -2,9 +2,12 @@
 // Se construye recibiendo la conexión (db) para poder probarlo con otra BD en los tests.
 // NUNCA se devuelve password_hash fuera de este módulo.
 
+// Se relaciona con: routes/usuarios.js y models/mensajes.js. Recibe db (db/conexion.js o la de tests/).
+// SEGURIDAD: columnas que se pueden mostrar. No incluye password_hash, así que el hash nunca sale de la BD.
 const CAMPOS_PUBLICOS = `u.id, u.usuario, u.nombre, u.apellidos, u.email, u.foto, u.rol,
                          u.grupo_id, g.nombre AS grupo`;
 
+// Fábrica: recibe la BD y devuelve un objeto con las consultas.
 module.exports = function crearModeloUsuarios(db) {
   return {
     // Listado general de usuarios con el nombre de su grupo
@@ -17,6 +20,7 @@ module.exports = function crearModeloUsuarios(db) {
       );
     },
 
+    // Un usuario por su id, con el nombre de su grupo. SEGURIDAD: consulta con ?.
     buscarPorId(id) {
       return db.get(
         `SELECT ${CAMPOS_PUBLICOS}
@@ -29,6 +33,7 @@ module.exports = function crearModeloUsuarios(db) {
 
     // Usuarios del mismo grupo que "usuarioId" (sin incluirle a él).
     // El grupo se lee SIEMPRE de la BD, no de la sesión, por si el admin lo ha cambiado.
+    // SEGURIDAD: control de acceso a los mensajes: son los usuarios a los que se puede escribir.
     companerosDeGrupo(usuarioId) {
       return db.all(
         `SELECT ${CAMPOS_PUBLICOS}
@@ -42,6 +47,7 @@ module.exports = function crearModeloUsuarios(db) {
     },
 
     // true si ambos usuarios existen y comparten grupo (un usuario sin grupo no comparte con nadie)
+    // SEGURIDAD: se usa antes de enviar un mensaje y al ver un historial para decidir si se permite.
     async mismoGrupo(idA, idB) {
       const fila = await db.get(
         `SELECT 1 AS ok

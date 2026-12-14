@@ -1,3 +1,4 @@
+//- Bandeja de mensajes (GET /mensajes en routes/mensajes.js). "conversaciones" sale de models/mensajes.js.
 extends ../layout
 include ../mixins
 
@@ -5,13 +6,16 @@ block content
   h1 Mensajes
   ul.lista
     each c in conversaciones
+      //- Una fila por conversación; la clase "pendiente" resalta las que tienen mensajes sin leer.
       li(class=(c.no_leidos > 0 ? 'pendiente' : ''))
         +avatar(c)
         a.resumen(href="/mensajes/" + c.id)
           span.nombre #{c.nombre} #{c.apellidos || ''}
+          //- Conversación antigua con alguien que ya no está en tu grupo: se puede leer pero no responder.
           if !c.mismo_grupo
             span.etiqueta Ya no está en tu grupo
           if c.ultimo_mensaje
+            //- Extracto de 80 caracteres. "=" escapa el HTML.
             span.extracto= c.ultimo_mensaje.length > 80 ? c.ultimo_mensaje.slice(0, 80) + '…' : c.ultimo_mensaje
           else
             span.extracto.nota Sin mensajes todavía

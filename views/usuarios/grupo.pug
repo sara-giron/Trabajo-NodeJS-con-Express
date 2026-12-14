@@ -1,7 +1,9 @@
+//- Mi grupo (GET /usuarios/grupo en routes/usuarios.js). "yo" y "companeros" salen de models/usuarios.js.
 extends ../layout
 include ../mixins
 
 block content
+  //- Sin grupo no se puede escribir a nadie.
   if !yo.grupo
     h1 Mi grupo
     p.nota No perteneces a ningún grupo. El administrador debe asignarte uno para poder enviar mensajes.
@@ -12,6 +14,7 @@ block content
         li
           +avatar(u)
           span.nombre #{u.nombre} #{u.apellidos || ''}
+          //- Enlace a la conversación; el servidor vuelve a comprobar el grupo.
           a.boton(href="/mensajes/" + u.id) Enviar mensaje
       else
         li.nota Todavía no hay más usuarios en tu grupo.

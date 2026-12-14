@@ -1,3 +1,4 @@
+//- Listado de todos los usuarios (GET /usuarios en routes/usuarios.js).
 extends ../layout
 include ../mixins
 
@@ -10,6 +11,7 @@ block content
         th
         th Nombre
         th Usuario
+        //- SEGURIDAD: el email y el rol solo los ve el admin.
         if esAdmin
           th Email
           th Rol
@@ -27,6 +29,7 @@ block content
             td= u.rol
           td= u.grupo || 'Sin grupo'
           td
+            //- Botón "Escribir" solo para compañeros de grupo (el servidor lo vuelve a comprobar).
             if u.id !== yo.id && yo.grupo_id && u.grupo_id === yo.grupo_id
               a.boton(href="/mensajes/" + u.id) Escribir
       else

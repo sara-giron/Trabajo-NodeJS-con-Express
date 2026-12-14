@@ -3,6 +3,7 @@
 //
 // Cada usuario pertenece como mucho a UN grupo porque en la tabla usuarios hay una
 // sola columna grupo_id: al asignar un grupo nuevo se sustituye el anterior.
+// Se monta en app.js con el prefijo /grupos. Usa db/conexion.js, middleware/seguridad.js y views/grupos/*.pug.
 const express = require('express');
 const db = require('../db/conexion');
 const { requiereLogin, requiereAdmin, idValido } = require('../middleware/seguridad');
@@ -10,6 +11,7 @@ const { requiereLogin, requiereAdmin, idValido } = require('../middleware/seguri
 const router = express.Router();
 
 // Primero hay que tener sesión y después ser admin
+// SEGURIDAD: control de acceso. Todo este fichero exige sesión y rol admin.
 router.use(requiereLogin);
 router.use(requiereAdmin);
 
@@ -42,6 +44,7 @@ router.get('/', async (req, res, next) => {
 });
 
 // POST /grupos -> alta de un grupo
+// SEGURIDAD: CSRF comprobado en app.js. Las longitudes se validan en el servidor.
 router.post('/', async (req, res, next) => {
   const nombre = String(req.body.nombre || '').trim();
   const descripcion = String(req.body.descripcion || '').trim();
@@ -64,6 +67,7 @@ router.post('/', async (req, res, next) => {
       return await mostrarListado(res, 'Ya existe un grupo con ese nombre.', nombre, descripcion);
     }
 
+    // SEGURIDAD: INSERT parametrizado.
     await db.run('INSERT INTO grupos (nombre, descripcion) VALUES (?, ?)', [nombre, descripcion]);
     res.redirect('/grupos');
   } catch (err) {
@@ -73,6 +77,7 @@ router.post('/', async (req, res, next) => {
 
 // GET /grupos/:id -> detalle del grupo: sus usuarios y formulario para asignar más
 router.get('/:id', async (req, res, next) => {
+  // SEGURIDAD: el id de la URL se valida (entero positivo).
   const grupoId = idValido(req.params.id);
   if (!grupoId) {
     return res.status(404).render('error', { message: 'Grupo no encontrado', error: {} });
@@ -116,6 +121,7 @@ router.get('/:id', async (req, res, next) => {
 // Si ya estaba en otro grupo, se cambia (nunca puede estar en dos a la vez).
 router.post('/:id/asignar', async (req, res, next) => {
   const grupoId = idValido(req.params.id);
+  // SEGURIDAD: el id del usuario que llega en el formulario también se valida.
   const usuarioId = idValido(req.body.usuario_id);
   if (!grupoId || !usuarioId) {
     return res.status(400).render('error', { message: 'Datos no válidos', error: {} });
@@ -132,6 +138,7 @@ router.post('/:id/asignar', async (req, res, next) => {
       return res.status(404).render('error', { message: 'Usuario no encontrado', error: {} });
     }
 
+    // Cambiar grupo_id cambia a quién puede escribir el usuario (mismoGrupo en models/usuarios.js).
     await db.run('UPDATE usuarios SET grupo_id = ? WHERE id = ?', [grupoId, usuarioId]);
     res.redirect('/grupos/' + grupoId);
   } catch (err) {

@@ -1,3 +1,4 @@
+//- Conversación con un usuario (GET /mensajes/:id). Datos: otro, mensajes, puedeEscribir, aviso y maxLongitud.
 extends ../layout
 include ../mixins
 
@@ -9,6 +10,7 @@ block content
     | #{otro.nombre} #{otro.apellidos || ''}
 
   //- #{} y = escapan el HTML: el contenido de los mensajes nunca se interpreta (anti-XSS)
+  //- SEGURIDAD (XSS): no usar nunca != con el contenido de un mensaje.
   .historial
     each m in mensajes
       .burbuja(class=(m.enviado_por_mi ? 'mia' : 'suya'))
@@ -20,12 +22,16 @@ block content
     else
       p.nota Aún no hay mensajes. ¡Escribe el primero!
 
+  //- Error del último envío (viene de la sesión, patrón PRG).
   if aviso && aviso.error
     p.error= aviso.error
 
+  //- SEGURIDAD: control de acceso. El formulario solo sale si compartís grupo, y el servidor lo vuelve a comprobar al enviar.
   if puedeEscribir
     form.envio(method="post" action="/mensajes/" + otro.id)
+      //- SEGURIDAD: token CSRF.
       input(type="hidden" name="_csrf" value=csrf)
+      //- Si hubo un error, se recupera el borrador para no perder lo escrito.
       textarea(name="contenido" maxlength=maxLongitud required rows="3" placeholder="Escribe un mensaje…")= aviso ? aviso.borrador : ''
       button(type="submit") Enviar
   else

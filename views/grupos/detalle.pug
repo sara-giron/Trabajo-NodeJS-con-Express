@@ -1,3 +1,4 @@
+//- Detalle de un grupo: sus usuarios, quitar y asignar (routes/grupos.js, GET /grupos/:id).
 extends ../layout
 
 block content
@@ -18,6 +19,7 @@ block content
           td
             form.en-linea(method="post" action="/grupos/" + grupo.id + "/quitar")
               input(type="hidden" name="_csrf" value=csrf)
+              //- SEGURIDAD: este id se vuelve a validar en el servidor (idValido).
               input(type="hidden" name="usuario_id" value=u.id)
               button(type="submit") Quitar del grupo
       else
